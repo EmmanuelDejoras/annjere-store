@@ -1,21 +1,94 @@
-import { Button } from "@/components/ui/button"
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { AppLayout } from '@/components/layout/AppLayout'
+import { useAuthStore } from '@/store/authStore'
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
+import { AdminRoute } from '@/components/auth/AdminRoute'
+import { useDataInit } from '@/hooks/useDataInit'
 
-export function App() {
-  return (
-    <div className="flex min-h-svh p-6">
-      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-        <div>
-          <h1 className="font-medium">Project ready!</h1>
-          <p>You may now add components and start building.</p>
-          <p>We&apos;ve already added the button component for you.</p>
-          <Button className="mt-2">Button</Button>
-        </div>
-        <div className="font-mono text-xs text-muted-foreground">
-          (Press <kbd>d</kbd> to toggle dark mode)
-        </div>
+import { LoginPage } from '@/pages/LoginPage'
+import { RegisterPage } from '@/pages/RegisterPage'
+import { LandingPage } from '@/pages/LandingPage'
+import { ShopPage } from '@/pages/ShopPage'
+import { ProductDetailPage } from '@/pages/ProductDetailPage'
+import { CartPage } from '@/pages/CartPage'
+import { CheckoutPage } from '@/pages/CheckoutPage'
+import { OrdersPage } from '@/pages/OrdersPage'
+import { AboutPage } from '@/pages/AboutPage'
+import { ContactPage } from '@/pages/ContactPage'
+import { InventoryPage } from '@/pages/admin/InventoryPage'
+import { SuppliersPage } from '@/pages/admin/SuppliersPage'
+import { AdminOrdersPage } from '@/pages/admin/AdminOrdersPage'
+
+function HomeRedirect() {
+  const isAdmin = useAuthStore((s) => s.currentUser?.role === 'admin')
+  return isAdmin ? <Navigate to="/shop" replace /> : <LandingPage />
+}
+
+function AppContent() {
+  useDataInit()
+  const loading = useAuthStore((s) => s.loading)
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <span className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
       </div>
-    </div>
+    )
+  }
+
+  return (
+    <Routes>
+      {/* Standalone auth pages */}
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+
+      {/* Main app — all share Navbar + Footer via AppLayout */}
+      <Route element={<AppLayout />}>
+        <Route path="/" element={<HomeRedirect />} />
+        <Route
+          path="/shop"
+          element={<ProtectedRoute><ShopPage /></ProtectedRoute>}
+        />
+        <Route
+          path="/product/:id"
+          element={<ProtectedRoute><ProductDetailPage /></ProtectedRoute>}
+        />
+        <Route path="/cart" element={<CartPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+
+        {/* Login required */}
+        <Route
+          path="/checkout"
+          element={<ProtectedRoute><CheckoutPage /></ProtectedRoute>}
+        />
+        <Route
+          path="/orders"
+          element={<ProtectedRoute><OrdersPage /></ProtectedRoute>}
+        />
+
+        {/* Admin only */}
+        <Route
+          path="/admin/inventory"
+          element={<AdminRoute><InventoryPage /></AdminRoute>}
+        />
+        <Route
+          path="/admin/suppliers"
+          element={<AdminRoute><SuppliersPage /></AdminRoute>}
+        />
+        <Route
+          path="/admin/orders"
+          element={<AdminRoute><AdminOrdersPage /></AdminRoute>}
+        />
+      </Route>
+    </Routes>
   )
 }
 
-export default App
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AppContent />
+    </BrowserRouter>
+  )
+}
